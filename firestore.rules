@@ -1,0 +1,311 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateId(id) {
+      return id is string && id.size() == 10 && id.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapOwner() {
+      return isVerified() && request.auth.token.email == 'bijoydutta871@gmail.com';
+    }
+
+    function memberPath(uid) {
+      return /databases/$(database)/documents/members/$(uid);
+    }
+
+    function isSelf(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isOwner() {
+      return isBootstrapOwner() || (
+        isVerified() &&
+        exists(memberPath(request.auth.uid)) &&
+        get(memberPath(request.auth.uid)).data.active == true &&
+        get(memberPath(request.auth.uid)).data.role == 'owner'
+      );
+    }
+
+    function isManager() {
+      return isVerified() &&
+        exists(memberPath(request.auth.uid)) &&
+        get(memberPath(request.auth.uid)).data.active == true &&
+        get(memberPath(request.auth.uid)).data.role == 'manager';
+    }
+
+    function isActiveMember() {
+      return isOwner() || isManager();
+    }
+
+    // ---- Validation Blueprints (synced with firebase-blueprint.json) ----
+    function isValidMember(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'photoURL', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.role is string && data.role in ['owner', 'manager', 'pending'] &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConfigMain(data) {
+      return data.keys().hasAll(['mg', 'ow', 'cut', 'updatedByUid', 'updatedAt']) &&
+        data.keys().hasOnly(['mg', 'ow', 'cut', 'lastAutoBackupDate', 'lastAutoBackupAt', 'updatedByUid', 'updatedByName', 'updatedAt']) &&
+        data.mg is list && data.mg.size() <= 30 && (data.mg.size() == 0 || data.mg[0] is map) &&
+        data.ow is list && data.ow.size() <= 20 && (data.ow.size() == 0 || data.ow[0] is map) &&
+        data.cut is string && data.cut.size() == 5 && data.cut.matches('^\\d{2}:\\d{2}$') &&
+        (!('lastAutoBackupDate' in data) || (data.lastAutoBackupDate is string && data.lastAutoBackupDate.size() <= 10)) &&
+        (!('lastAutoBackupAt' in data) || data.lastAutoBackupAt is timestamp) &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 120)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerSecrets(data) {
+      return data.keys().hasAll(['entries', 'updatedByUid', 'updatedAt']) &&
+        data.keys().hasOnly(['entries', 'updatedByUid', 'updatedAt']) &&
+        data.entries is list && data.entries.size() <= 20 && (data.entries.size() == 0 || data.entries[0] is map) &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSalesSheet(data) {
+      return data.keys().hasAll(['date', 'prev', 'note', 'cut', 'torn', 'coin', 'expr', 'lock', 'arch', 'by', 'byUid', 'updatedByUid', 'updatedByName', 'j', 'v', 'c1', 'c2', 'l', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['date', 'prev', 'note', 'cut', 'torn', 'coin', 'expr', 'lock', 'arch', 'by', 'byUid', 'updatedByUid', 'updatedByName', 'j', 'v', 'c1', 'c2', 'l', 'createdAt', 'updatedAt']) &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.prev is string && data.prev.size() <= 30 &&
+        data.note is string && data.note.size() <= 30 &&
+        data.cut is string && data.cut.size() == 5 && data.cut.matches('^\\d{2}:\\d{2}$') &&
+        data.torn is string && data.torn.size() <= 30 &&
+        data.coin is string && data.coin.size() <= 30 &&
+        data.expr is string && data.expr.size() <= 200 &&
+        data.lock is bool &&
+        data.arch is bool &&
+        data.by is string && data.by.size() <= 120 &&
+        data.byUid is string && data.byUid.size() <= 128 &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.updatedByName is string && data.updatedByName.size() <= 120 &&
+        data.j is map && data.j.size() <= 100 &&
+        data.v is map && data.v.size() <= 30 &&
+        data.c1 is map && data.c1.size() <= 20 &&
+        data.c2 is map && data.c2.size() <= 20 &&
+        data.l is map && data.l.size() <= 15 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['sheetDate', 'actorUid', 'actorName', 'actorRole', 'action', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['sheetDate', 'actorUid', 'actorName', 'actorRole', 'action', 'details', 'createdAt']) &&
+        data.sheetDate is string && data.sheetDate.size() >= 4 && data.sheetDate.size() <= 10 && data.sheetDate.matches('^(\\d{4}-\\d{2}-\\d{2}|config|backup|team)$') &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+        data.actorRole is string && data.actorRole in ['owner', 'manager'] &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 120 &&
+        data.details is string && data.details.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMonthlyBackup(data) {
+      return data.keys().hasAll(['month', 'kind', 'sheetCount', 'totalSale', 'sheets', 'createdByUid', 'createdByName', 'createdAt']) &&
+        data.keys().hasOnly(['month', 'kind', 'sheetCount', 'totalSale', 'sheets', 'createdByUid', 'createdByName', 'createdAt']) &&
+        data.month is string && data.month.size() == 7 && data.month.matches('^\\d{4}-\\d{2}$') &&
+        data.kind is string && data.kind in ['auto', 'manual'] &&
+        data.sheetCount is number && data.sheetCount >= 0 && data.sheetCount <= 31 &&
+        data.totalSale is number &&
+        data.sheets is map && data.sheets.size() <= 35 &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    // ---- Members (PII & RBAC) ----
+    match /members/{userId} {
+      allow get: if isValidId(userId) && (isSelf(userId) || isOwner());
+      allow list: if isOwner();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isValidMember(incoming()) &&
+        incoming().uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isBootstrapOwner() && incoming().role == 'owner' && incoming().active == true) ||
+          (incoming().role == 'pending' && incoming().active == false)
+        );
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidMember(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'active', 'displayName', 'phone', 'updatedAt'])) ||
+          (isSelf(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'photoURL', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isOwner() && userId != request.auth.uid;
+    }
+
+    // ---- Shared Shop Config (non-sensitive display list & settings) ----
+    match /config/main {
+      allow get: if isActiveMember();
+      allow list: if false;
+
+      allow create: if isOwner() &&
+        isValidConfigMain(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner() &&
+        isValidConfigMain(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['mg', 'ow', 'cut', 'updatedByUid', 'updatedByName', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastAutoBackupDate', 'lastAutoBackupAt', 'updatedByUid', 'updatedByName', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['mg', 'ow', 'cut', 'lastAutoBackupDate', 'lastAutoBackupAt', 'updatedByUid', 'updatedByName', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+
+    // ---- Owner Secrets (isolated from managers) ----
+    match /config/ownerSecrets {
+      allow get: if isOwner();
+      allow list: if false;
+
+      allow create: if isOwner() &&
+        isValidOwnerSecrets(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner() &&
+        isValidOwnerSecrets(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['entries', 'updatedByUid', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // ---- Daily Sales Sheets ----
+    match /sheets/{dateId} {
+      allow get: if isValidDateId(dateId) && isActiveMember();
+      allow list: if isActiveMember();
+
+      allow create: if isActiveMember() &&
+        isValidDateId(dateId) &&
+        isValidSalesSheet(incoming()) &&
+        incoming().date == dateId &&
+        (incoming().arch == false || isOwner()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isActiveMember() &&
+        isValidDateId(dateId) &&
+        isValidSalesSheet(incoming()) &&
+        incoming().date == existing().date &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'prev', 'note', 'cut', 'torn', 'coin', 'expr', 'lock', 'arch',
+            'by', 'byUid', 'updatedByUid', 'updatedByName',
+            'j', 'v', 'c1', 'c2', 'l', 'updatedAt'
+          ])) ||
+          (isManager() && existing().arch == false && incoming().arch == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'prev', 'note', 'cut', 'torn', 'coin', 'expr', 'lock',
+              'by', 'byUid', 'updatedByUid', 'updatedByName',
+              'j', 'v', 'c1', 'c2', 'l', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidDateId(dateId) && isOwner();
+    }
+
+    // ---- Immutable Activity Logs (1-2+ year audit trail) ----
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isOwner();
+      allow list: if isOwner();
+
+      allow create: if isActiveMember() &&
+        isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (
+          (isOwner() && incoming().actorRole == 'owner') ||
+          (isManager() && incoming().actorRole == 'manager')
+        );
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ---- Monthly Backup Snapshots ----
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isOwner();
+      allow list: if isOwner();
+
+      allow create: if isOwner() &&
+        isValidId(backupId) &&
+        isValidMonthlyBackup(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isOwner() &&
+        isValidId(backupId) &&
+        isValidMonthlyBackup(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'month', 'kind', 'sheetCount', 'totalSale', 'sheets',
+          'createdByUid', 'createdByName', 'createdAt'
+        ]);
+
+      allow delete: if isValidId(backupId) && isOwner();
+    }
+  }
+}

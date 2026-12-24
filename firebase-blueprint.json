@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "Member": {
+      "title": "Member",
+      "description": "Authorized team member profile and RBAC role for Doha Food Sales Sheet.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the member."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name shown in profile and activity logs."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified Google account email."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional mobile number."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional Google profile photo URL."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "manager", "pending"],
+          "description": "Access role assigned to the team member."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the account is approved and active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "active", "createdAt", "updatedAt"]
+    },
+    "ConfigMain": {
+      "title": "ConfigMain",
+      "description": "Shared non-sensitive shop configuration including manager/owner display profiles and cut-off time.",
+      "type": "object",
+      "properties": {
+        "mg": {
+          "type": "array",
+          "description": "Display profiles for managers and cash-desk operators (max 30)."
+        },
+        "ow": {
+          "type": "array",
+          "description": "Display profiles for owners (max 20, no secrets)."
+        },
+        "cut": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Default deposit cut-off time in HH:MM."
+        },
+        "lastAutoBackupDate": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "YYYY-MM-DD of the most recent automatic monthly snapshot backup."
+        },
+        "lastAutoBackupAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last automatic backup."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the user who last updated config."
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Name of the user who last updated config."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["mg", "ow", "cut", "updatedByUid", "updatedAt"]
+    },
+    "OwnerSecrets": {
+      "title": "OwnerSecrets",
+      "description": "Owner-only secondary dashboard PIN/code hashes isolated from managers.",
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "description": "Owner code and SHA-256 hash entries (max 20)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of owner who updated credentials."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["entries", "updatedByUid", "updatedAt"]
+    },
+    "SalesSheet": {
+      "title": "SalesSheet",
+      "description": "Daily sales sheet and cash matching document keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Sheet date in YYYY-MM-DD."
+        },
+        "prev": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Previous opening cash balance."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Previous extra notes balance."
+        },
+        "cut": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Deposit cut-off time in HH:MM."
+        },
+        "torn": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Torn notes amount."
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Coin amount."
+        },
+        "expr": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Commission addition expression."
+        },
+        "lock": {
+          "type": "boolean",
+          "description": "Whether the sheet is saved/locked."
+        },
+        "arch": {
+          "type": "boolean",
+          "description": "Whether the sheet is archived."
+        },
+        "by": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Name and role label of the person who saved the sheet."
+        },
+        "byUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the person who saved the sheet."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the last editor."
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Name of the last editor."
+        },
+        "j": {
+          "type": "object",
+          "description": "Map of deposit rows keyed by row ID."
+        },
+        "v": {
+          "type": "object",
+          "description": "Map of fixed sales/expense item values."
+        },
+        "c1": {
+          "type": "object",
+          "description": "Map of denomination counts for note calculation."
+        },
+        "c2": {
+          "type": "object",
+          "description": "Map of denomination counts for cash matching."
+        },
+        "l": {
+          "type": "object",
+          "description": "Map of detail line-item maps (kho, ap, kh, com, bib, extra, sal, ex, sus, bank)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["date", "prev", "note", "cut", "torn", "coin", "expr", "lock", "arch", "by", "byUid", "updatedByUid", "updatedByName", "j", "v", "c1", "c2", "l", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit log entry for user actions across sheets, config, team, and backups.",
+      "type": "object",
+      "properties": {
+        "sheetDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}|config|backup|team)$",
+          "description": "Date of affected sheet or category."
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the acting user."
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the acting user."
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["owner", "manager"],
+          "description": "Role of the acting user."
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Summary of the action performed."
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Additional details for auditing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the action."
+        }
+      },
+      "required": ["sheetDate", "actorUid", "actorName", "actorRole", "action", "details", "createdAt"]
+    },
+    "MonthlyBackup": {
+      "title": "MonthlyBackup",
+      "description": "Monthly snapshot backup of daily sheets for long-term recovery.",
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$",
+          "description": "Backed-up month in YYYY-MM."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["auto", "manual"],
+          "description": "Whether snapshot was created automatically or manually."
+        },
+        "sheetCount": {
+          "type": "number",
+          "description": "Number of daily sheets included in this monthly snapshot."
+        },
+        "totalSale": {
+          "type": "number",
+          "description": "Sum of daily sales in this monthly snapshot."
+        },
+        "sheets": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD sheet snapshots for the month."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the owner who triggered the backup."
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when snapshot was stored."
+        }
+      },
+      "required": ["month", "kind", "sheetCount", "totalSale", "sheets", "createdByUid", "createdByName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/members/{userId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "User profiles, emails, phone numbers, and RBAC roles (owner, manager, pending)."
+    },
+    "/config/main": {
+      "schema": { "$ref": "#/entities/ConfigMain" },
+      "description": "Shared non-sensitive shop settings and display profile lists."
+    },
+    "/config/ownerSecrets": {
+      "schema": { "$ref": "#/entities/OwnerSecrets" },
+      "description": "Owner-only dashboard PIN code hashes."
+    },
+    "/sheets/{dateId}": {
+      "schema": { "$ref": "#/entities/SalesSheet" },
+      "description": "Daily sales sheets and cash matching records keyed by YYYY-MM-DD."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable append-only user activity audit records."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/MonthlyBackup" },
+      "description": "Monthly backup snapshots for 1-2+ year retention and recovery."
+    }
+  }
+}

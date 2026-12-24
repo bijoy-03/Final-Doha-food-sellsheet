@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "দোহা ফুড সেল শিট",
+  "short_name": "দোহা ফুড",
+  "description": "দোহা ফুডের দৈনিক সেল শিট ও ক্যাশ মিলান অ্যাপ — অফলাইন সাপোর্ট ও লাইভ সিঙ্কসহ।",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f5f7",
+  "theme_color": "#e6166a",
+  "icons": [
+    {
+      "src": "./public/assets/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./public/assets/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./public/assets/images/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
